@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ember — Fitness Tracker</title>
+<style>
+  :root {
+    --ground: #FAF9F6;
+    --surface: #FFFFFF;
+    --surface-2: #F2F0EB;
+    --line: #E4E0D8;
+    --ink: #1D1A22;
+    --ink-2: #6B6672;
+    --ink-3: #9A94A0;
+    --ember: #FF5A3C;
+    --ember-soft: #FFEDE8;
+    --teal: #16B98A;
+    --amber: #E8A23C;
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(20,18,27,.04), 0 8px 24px rgba(20,18,27,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #14121B;
+      --surface: #1E1B26;
+      --surface-2: #262230;
+      --line: #302B3A;
+      --ink: #F4F1F6;
+      --ink-2: #A59FAE;
+      --ink-3: #746E7E;
+      --ember: #FF6A4D;
+      --ember-soft: #2A1D1F;
+      --teal: #24C79A;
+      --amber: #F0B15A;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    --ground: #FAF9F6; --surface: #FFFFFF; --surface-2: #F2F0EB; --line: #E4E0D8;
+    --ink: #1D1A22; --ink-2: #6B6672; --ink-3: #9A94A0; --ember: #FF5A3C;
+    --ember-soft: #FFEDE8; --teal: #16B98A; --amber: #E8A23C;
+    --shadow: 0 1px 2px rgba(20,18,27,.04), 0 8px 24px rgba(20,18,27,.06);
+  }
+  :root[data-theme="dark"] {
+    --ground: #14121B; --surface: #1E1B26; --surface-2: #262230; --line: #302B3A;
+    --ink: #F4F1F6; --ink-2: #A59FAE; --ink-3: #746E7E; --ember: #FF6A4D;
+    --ember-soft: #2A1D1F; --teal: #24C79A; --amber: #F0B15A;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.45;
+  }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .label {
+    font-size: 11px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--ink-3);
+  }
+
+  .app {
+    max-width: 460px; margin: 0 auto; min-height: 100vh;
+    padding: 22px 18px 96px; display: flex; flex-direction: column; gap: 18px;
+  }
+
+  /* Header */
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .flame {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(150deg, var(--ember), #FF8A3C);
+    display: grid; place-items: center; color: #fff; font-size: 18px;
+    box-shadow: 0 6px 14px rgba(255,90,60,.35);
+  }
+  .brand h1 { font-size: 19px; margin: 0; letter-spacing: -.02em; font-weight: 800; }
+  .brand p { margin: 0; font-size: 12px; color: var(--ink-2); }
+  .theme-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    width: 38px; height: 38px; border-radius: 12px; cursor: pointer; font-size: 16px;
+    display: grid; place-items: center; transition: background .15s;
+  }
+  .theme-btn:hover { background: var(--surface-2); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+
+  /* Rings */
+  .rings { padding: 18px; display: grid; grid-template-columns: 128px 1fr; gap: 16px; align-items: center; }
+  .ring-wrap { position: relative; width: 128px; height: 128px; }
+  .ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring-center .big { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .ring-center .small { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+  .metrics { display: flex; flex-direction: column; gap: 12px; }
+  .metric { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .metric .name { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .metric .val { font-weight: 700; font-size: 15px; }
+  .metric .val span { color: var(--ink-3); font-weight: 500; font-size: 12px; }
+
+  /* Section heads */
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px -4px; }
+  .sec-head h2 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+
+  /* Log form */
+  .form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  input, select {
+    width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--ground); color: var(--ink); font-size: 15px; font-family: inherit;
+    -webkit-appearance: none; appearance: none;
+  }
+  input:focus, select:focus { outline: 2px solid var(--ember); outline-offset: 1px; border-color: transparent; }
+  select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%239A94A0' stroke-width='1.6' stroke-linecap='round'/></svg>");
+    background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px;
+  }
+  .btn {
+    border: none; cursor: pointer; font-family: inherit; font-weight: 700; font-size: 15px;
+    padding: 13px; border-radius: 12px; background: var(--ember); color: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .06s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.05); }
+  .btn:active { transform: scale(.98); }
+
+  /* Chart */
+  .chart-card { padding: 16px; }
+  .chart-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .chart-top .num { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .chart-top .num span { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  canvas { width: 100%; height: 130px; display: block; }
+
+  /* History */
+  .history { display: flex; flex-direction: column; }
+  .entry {
+    padding: 13px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px;
+    border-top: 1px solid var(--line); align-items: center;
+  }
+  .entry:first-child { border-top: none; }
+  .entry .ex { font-weight: 700; font-size: 15px; }
+  .entry .meta { font-size: 12px; color: var(--ink-2); }
+  .entry .vol { font-weight: 800; font-size: 15px; text-align: right; }
+  .entry .vol span { font-size: 11px; color: var(--ink-3); font-weight: 600; display: block; letter-spacing: .08em; text-transform: uppercase; }
+  .entry .when { font-size: 11px; color: var(--ink-3); text-align: right; }
+  .del { background: none; border: none; color: var(--ink-3); cursor: pointer; font-size: 16px; padding: 4px; line-height: 1; grid-column: 2; }
+  .del:hover { color: var(--ember); }
+  .empty { padding: 28px 16px; text-align: center; color: var(--ink-3); font-size: 13px; }
+
+  .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2);
+    padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--ember); color: var(--ember); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--ground); padding: 11px 18px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all .25s; z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="flame">&#128293;</div>
+        <div>
+          <h1>Ember</h1>
+          <p id="today-line">Let's move today.</p>
+        </div>
+      </div>
+      <button class="theme-btn" id="theme" title="Toggle theme" aria-label="Toggle theme">&#9789;</button>
+    </header>
+
+    <!-- Today's rings -->
+    <section class="card rings">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120" width="128" height="128" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-2)" stroke-width="12"/>
+          <circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="var(--ember)" stroke-width="12"
+                  stroke-linecap="round" transform="rotate(-90 60 60)"
+                  stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+        </svg>
+        <div class="ring-center">
+          <div class="big tnum" id="ring-pct">0%</div>
+          <div class="small">of goal</div>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="name"><span class="dot" style="background:var(--ember)"></span>Volume today</div>
+          <div class="val tnum"><span id="vol-today">0</span> <span>lb</span></div>
+        </div>
+        <div class="metric">
+          <div class="name"><span class="dot" style="background:var(--teal)"></span>Sets logged</div>
+          <div class="val tnum" id="sets-today">0</div>
+        </div>
+        <div class="metric">
+          <div class="name"><span class="dot" style="background:var(--amber)"></span>Streak</div>
+          <div class="val tnum"><span id="streak">0</span> <span>days</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Log a set -->
+    <div class="sec-head"><h2>Log a set</h2><span class="label">Auto-saved</span></div>
+    <section class="card form">
+      <div class="field">
+        <label class="label" for="ex">Exercise</label>
+        <input id="ex" list="exlist" placeholder="e.g. Back squat" autocomplete="off" />
+        <datalist id="exlist">
+          <option>Back squat</option><option>Deadlift</option><option>Bench press</option>
+          <option>Overhead press</option><option>Barbell row</option><option>Pull-up</option>
+          <option>Romanian deadlift</option><option>Lunge</option>
+        </datalist>
+        <div class="chip-row" id="quick"></div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label class="label" for="sets">Sets</label>
+          <input id="sets" type="number" inputmode="numeric" min="1" value="3" class="tnum" />
+        </div>
+        <div class="field">
+          <label class="label" for="reps">Reps</label>
+          <input id="reps" type="number" inputmode="numeric" min="1" value="5" class="tnum" />
+        </div>
+        <div class="field">
+          <label class="label" for="wt">Weight (lb)</label>
+          <input id="wt" type="number" inputmode="decimal" min="0" value="135" class="tnum" />
+        </div>
+      </div>
+      <button class="btn" id="add">&#43;&nbsp; Add to today</button>
+    </section>
+
+    <!-- Progress chart -->
+    <div class="sec-head"><h2>Volume trend</h2><span class="label">Last 14 days</span></div>
+    <section class="card chart-card">
+      <div class="chart-top">
+        <div class="num tnum"><span id="trend-total">0</span></div>
+        <div class="label" id="trend-note">Total lb lifted</div>
+      </div>
+      <canvas id="chart" width="800" height="260"></canvas>
+    </section>
+
+    <!-- History -->
+    <div class="sec-head"><h2>History</h2><span class="label" id="hist-count">0 sets</span></div>
+    <section class="card history" id="history"></section>
+  </div>
+
+  <div class="toast" id="toast">Saved</div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "ember.workouts.v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var GOAL = 12000; // daily volume goal in lb
+
+  // ---- storage ----
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch (e) { return []; }
+  }
+  function save(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  var data = load();
+
+  // seed a little history on first run so the app isn't empty
+  if (data.length === 0) {
+    var seedDay = 86400000;
+    var base = startOfDay(Date.now());
+    var seed = [
+      [11, "Back squat", 5, 5, 185], [11, "Bench press", 4, 6, 135], [11, "Barbell row", 3, 8, 115],
+      [9,  "Deadlift", 3, 3, 275],   [9,  "Overhead press", 4, 5, 85],
+      [7,  "Back squat", 5, 5, 175], [7,  "Pull-up", 4, 8, 0],
+      [5,  "Bench press", 5, 5, 130], [5,  "Romanian deadlift", 3, 8, 155],
+      [2,  "Back squat", 3, 5, 190], [2,  "Barbell row", 4, 8, 120]
+    ];
+    seed.forEach(function (s, i) {
+      data.push({
+        id: base - s[0] * seedDay + i * 60000,
+        ts: base - s[0] * seedDay + i * 60000,
+        ex: s[1], sets: s[2], reps: s[3], wt: s[4]
+      });
+    });
+    save(data);
+  }
+
+  // ---- helpers ----
+  function startOfDay(t) { var d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); }
+  function volOf(e) { return e.sets * e.reps * (e.wt || (e.reps * 0)); } // bodyweight lifts count as 0 external
+  function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
+  function dayKey(t) { return startOfDay(t); }
+
+  function relTime(t) {
+    var days = Math.round((startOfDay(Date.now()) - startOfDay(t)) / 86400000);
+    if (days <= 0) return "Today";
+    if (days === 1) return "Yesterday";
+    if (days < 7) return days + "d ago";
+    return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+
+  // ---- render ----
+  function todayStats() {
+    var today = startOfDay(Date.now());
+    var vol = 0, sets = 0;
+    data.forEach(function (e) {
+      if (dayKey(e.ts) === today) { vol += volOf(e); sets += e.sets; }
+    });
+    return { vol: vol, sets: sets };
+  }
+
+  function computeStreak() {
+    var days = {};
+    data.forEach(function (e) { days[dayKey(e.ts)] = true; });
+    var streak = 0, cursor = startOfDay(Date.now());
+    // if nothing today, allow streak to count from yesterday
+    if (!days[cursor]) cursor -= 86400000;
+    while (days[cursor]) { streak++; cursor -= 86400000; }
+    return streak;
+  }
+
+  function setRing(pct) {
+    var C = 2 * Math.PI * 52;
+    var clamped = Math.max(0, Math.min(1, pct));
+    $("ring").style.strokeDashoffset = (C * (1 - clamped)).toFixed(1);
+    $("ring-pct").textContent = Math.round(clamped * 100) + "%";
+  }
+
+  function renderTop() {
+    var t = todayStats();
+    $("vol-today").textContent = fmt(t.vol);
+    $("sets-today").textContent = t.sets;
+    $("streak").textContent = computeStreak();
+    setRing(t.vol / GOAL);
+    var line = t.sets === 0 ? "Let's move today." :
+      t.vol >= GOAL ? "Goal crushed. Nice work." : t.sets + " sets in — keep going.";
+    $("today-line").textContent = line;
+  }
+
+  function renderHistory() {
+    var box = $("history");
+    box.innerHTML = "";
+    if (data.length === 0) {
+      box.innerHTML = '<div class="empty">No sets yet. Log your first one above.</div>';
+      $("hist-count").textContent = "0 sets";
+      return;
+    }
+    var sorted = data.slice().sort(function (a, b) { return b.ts - a.ts; });
+    $("hist-count").textContent = sorted.length + (sorted.length === 1 ? " set" : " sets");
+    sorted.slice(0, 30).forEach(function (e) {
+      var v = volOf(e);
+      var row = document.createElement("div");
+      row.className = "entry";
+      var weightTxt = e.wt ? e.wt + " lb" : "bodyweight";
+      row.innerHTML =
+        '<div class="ex">' + escapeHtml(e.ex) + '</div>' +
+        '<div class="vol tnum">' + (v ? fmt(v) : "&mdash;") + '<span>volume</span></div>' +
+        '<div class="meta tnum">' + e.sets + ' &times; ' + e.reps + ' @ ' + weightTxt + '</div>' +
+        '<button class="del" data-id="' + e.id + '" title="Delete" aria-label="Delete set">&times;</button>';
+      box.appendChild(row);
+    });
+    Array.prototype.forEach.call(box.querySelectorAll(".del"), function (b) {
+      b.addEventListener("click", function () {
+        var id = Number(b.getAttribute("data-id"));
+        data = data.filter(function (e) { return e.id !== id; });
+        save(data); renderAll();
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c];
+    });
+  }
+
+  // ---- chart ----
+  function renderChart() {
+    var canvas = $("chart");
+    var ctx = canvas.getContext("2d");
+    var ratio = window.devicePixelRatio || 1;
+    var cssW = canvas.clientWidth || 400, cssH = 130;
+    canvas.width = cssW * ratio; canvas.height = cssH * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    var DAYS = 14;
+    var today = startOfDay(Date.now());
+    var buckets = [];
+    for (var i = DAYS - 1; i >= 0; i--) {
+      var day = today - i * 86400000;
+      var sum = 0;
+      data.forEach(function (e) { if (dayKey(e.ts) === day) sum += volOf(e); });
+      buckets.push({ day: day, v: sum });
+    }
+    var max = Math.max(GOAL, Math.max.apply(null, buckets.map(function (b) { return b.v; })));
+    var total = buckets.reduce(function (a, b) { return a + b.v; }, 0);
+    $("trend-total").textContent = fmt(total);
+
+    var padL = 6, padR = 6, padT = 10, padB = 20;
+    var W = cssW - padL - padR, H = cssH - padT - padB;
+    var css = getComputedStyle(document.documentElement);
+    var ember = css.getPropertyValue("--ember").trim();
+    var line = css.getPropertyValue("--line").trim();
+    var ink3 = css.getPropertyValue("--ink-3").trim();
+
+    // goal gridline
+    var gy = padT + H * (1 - GOAL / max);
+    ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(cssW - padR, gy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = ink3; ctx.font = "10px system-ui"; ctx.textAlign = "right";
+    ctx.fillText("goal", cssW - padR, gy - 4);
+
+    // points
+    var pts = buckets.map(function (b, i) {
+      var x = padL + (DAYS === 1 ? W / 2 : (W * i) / (DAYS - 1));
+      var y = padT + H * (1 - b.v / max);
+      return { x: x, y: y, v: b.v };
+    });
+
+    // area fill
+    var grad = ctx.createLinearGradient(0, padT, 0, padT + H);
+    grad.addColorStop(0, hexA(ember, 0.28));
+    grad.addColorStop(1, hexA(ember, 0.0));
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, padT + H);
+    pts.forEach(function (p) { ctx.lineTo(p.x, p.y); });
+    ctx.lineTo(pts[pts.length - 1].x, padT + H);
+    ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+    // line
+    ctx.beginPath();
+    pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+    ctx.strokeStyle = ember; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
+
+    // emphasized endpoint
+    var last = pts[pts.length - 1];
+    ctx.beginPath(); ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = ember; ctx.fill();
+    ctx.beginPath(); ctx.arc(last.x, last.y, 8, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(ember, 0.3); ctx.lineWidth = 2; ctx.stroke();
+
+    // baseline labels (first / mid / today)
+    ctx.fillStyle = ink3; ctx.font = "10px system-ui"; ctx.textAlign = "center";
+    var labelIdx = [0, Math.floor(DAYS / 2), DAYS - 1];
+    labelIdx.forEach(function (i) {
+      var d = new Date(buckets[i].day);
+      var txt = i === DAYS - 1 ? "Today" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      ctx.fillText(txt, Math.min(Math.max(pts[i].x, 16), cssW - 16), cssH - 6);
+    });
+  }
+
+  function hexA(hex, a) {
+    hex = hex.replace("#", "");
+    if (hex.length === 3) hex = hex.split("").map(function (c) { return c + c; }).join("");
+    var r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+    return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+  }
+
+  function renderAll() { renderTop(); renderHistory(); renderChart(); }
+
+  // ---- quick chips ----
+  var recent = [];
+  data.forEach(function (e) { if (recent.indexOf(e.ex) === -1 && recent.length < 4) recent.push(e.ex); });
+  var quickBox = $("quick");
+  ["Back squat", "Bench press", "Deadlift"].concat(recent).filter(function (v, i, a) {
+    return a.indexOf(v) === i;
+  }).slice(0, 4).forEach(function (name) {
+    var c = document.createElement("button");
+    c.type = "button"; c.className = "chip"; c.textContent = name;
+    c.addEventListener("click", function () { $("ex").value = name; $("ex").focus(); });
+    quickBox.appendChild(c);
+  });
+
+  // ---- add ----
+  function addSet() {
+    var ex = $("ex").value.trim();
+    var sets = parseInt($("sets").value, 10);
+    var reps = parseInt($("reps").value, 10);
+    var wt = parseFloat($("wt").value);
+    if (!ex) { $("ex").focus(); toast("Name the exercise first"); return; }
+    if (!(sets > 0) || !(reps > 0)) { toast("Sets and reps must be > 0"); return; }
+    if (isNaN(wt) || wt < 0) wt = 0;
+    var now = Date.now();
+    data.push({ id: now, ts: now, ex: ex, sets: sets, reps: reps, wt: wt });
+    save(data);
+    renderAll();
+    toast(ex + " added");
+    $("ex").value = "";
+    $("ex").focus();
+  }
+  $("add").addEventListener("click", addSet);
+  $("wt").addEventListener("keydown", function (e) { if (e.key === "Enter") addSet(); });
+
+  // ---- toast ----
+  var toastTimer;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+  }
+
+  // ---- theme ----
+  var root = document.documentElement;
+  function currentDark() {
+    var set = root.getAttribute("data-theme");
+    if (set) return set === "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  $("theme").addEventListener("click", function () {
+    root.setAttribute("data-theme", currentDark() ? "light" : "dark");
+    renderChart();
+  });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderChart);
+  window.addEventListener("resize", renderChart);
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
